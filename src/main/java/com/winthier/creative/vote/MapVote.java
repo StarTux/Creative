@@ -82,6 +82,7 @@ public final class MapVote {
     private Set<String> blacklistedMaps = new HashSet<>();
     private Map<UUID, String> votes = new HashMap<>();
     private boolean voteActive;
+    private boolean cancelled;
     private int loadingWorlds = 0;
     private BukkitTask task;
     private int ticksLeft;
@@ -130,6 +131,11 @@ public final class MapVote {
             task.cancel();
             task = null;
         }
+    }
+
+    void cancel() {
+        cancelled = true;
+        stopVote();
     }
 
     public File getTagFolder() {
@@ -204,6 +210,7 @@ public final class MapVote {
     }
 
     public void findAndLoadWinner(Collection<UUID> playerIds, Consumer<MapVoteResult> theCallback) {
+        if (cancelled) return;
         BuildWorld buildWorldWinner = switch (scheme) {
         case CHANCE -> findWinnerByChance(playerIds);
         case HIGHEST -> findHighestWinner(playerIds);
@@ -220,14 +227,25 @@ public final class MapVote {
             tag.avoidRepetitionList = list;
             saveTag(tag);
         }
+        final List<UUID> selectedPlayerIds = List.copyOf(playerIds);
         loadingWorlds += 1;
-        buildWorldWinner.makeLocalCopyAsync(world -> {
-                if (theCallback != null) {
-                    final MapVoteResult result = new MapVoteResult(this, buildWorldWinner, world, List.copyOf(playerIds));
-                    theCallback.accept(result);
-                }
-                loadingWorlds -= 1;
-            });
+        try {
+            buildWorldWinner.makeLocalCopyAsync(world -> {
+                    try {
+                        final MapVoteResult result = new MapVoteResult(this, buildWorldWinner, world, selectedPlayerIds);
+                        if (cancelled) {
+                            result.delete();
+                        } else if (theCallback != null) {
+                            theCallback.accept(result);
+                        }
+                    } finally {
+                        loadingWorlds -= 1;
+                    }
+                });
+        } catch (RuntimeException exception) {
+            loadingWorlds -= 1;
+            throw exception;
+        }
     }
 
     public void makeGroups() {
@@ -429,7 +447,7 @@ public final class MapVote {
 
     public static MapVote stop(MinigameMatchType type) {
         MapVote result = mapVotes().getMinigameVoteMap().remove(type);
-        if (result != null && result.voteActive) result.stopVote();
+        if (result != null) result.cancel();
         return result;
     }
 }

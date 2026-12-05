@@ -39,7 +39,7 @@ public final class MapVotes implements Listener {
 
     public void disable() {
         for (MapVote it : minigameVoteMap.values()) {
-            it.stopVote();
+            it.cancel();
         }
         minigameVoteMap.clear();
     }
