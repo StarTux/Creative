@@ -48,16 +48,19 @@ public final class MapVotes implements Listener {
         return plugin().getMapVotes();
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    private void onPlayerJoin(PlayerJoinEvent event) {
+    @EventHandler(priority = EventPriority.LOWEST)
+    private void onPlayerJoin(final PlayerJoinEvent event) {
         final Player player = event.getPlayer();
-        Bukkit.getScheduler().runTaskLater(plugin(), () -> {
-                for (MapVote mapVote : minigameVoteMap.values()) {
-                    if (!mapVote.isVoteActive()) continue;
-                    if (!player.getWorld().equals(mapVote.getLobbyWorld())) continue;
+        // Votes starting after this join already announce themselves to the lobby.
+        for (final MapVote mapVote : minigameVoteMap.values()) {
+            if (!mapVote.isVoteActive()) continue;
+            if (!player.getWorld().equals(mapVote.getLobbyWorld())) continue;
+            Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+                    if (!player.isOnline() || !mapVote.isVoteActive()) return;
+                    if (!player.getWorld().equals(mapVote.getLobbyWorld())) return;
                     mapVote.remindToVote(player);
-                }
-            }, 20L);
+                }, 20L);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
