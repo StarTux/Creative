@@ -30,7 +30,7 @@ public final class MapVotes implements Listener {
         mapVoteCommand = new MapVoteCommand(plugin());
         mapVoteCommand.enable();
         for (File file : BuildWorld.getWorldsFolder().listFiles()) {
-            if (file.getName().startsWith("tmp_")) {
+            if (file.getName().startsWith(BuildWorld.LOCAL_COPY_PREFIX)) {
                 Files.deleteFileStructure(file);
             }
         }

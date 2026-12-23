@@ -119,6 +119,7 @@ public final class CreativeListener implements Listener {
      */
     private boolean checkBuildEvent(Player player, Block block, Cancellable event) {
         if (plugin.doesIgnore(player)) return true;
+        if (BuildWorld.isLocalCopy(player.getWorld())) return true;
         BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
         if (buildWorld == null) {
             event.setCancelled(true);
@@ -151,6 +152,7 @@ public final class CreativeListener implements Listener {
     @EventHandler(ignoreCancelled = false, priority = EventPriority.LOW)
     private void onPlayerInteract(PlayerInteractEvent event) {
         final Player player = event.getPlayer();
+        if (BuildWorld.isLocalCopy(player.getWorld())) return;
         checkBuildEvent(player, event.getClickedBlock(), event);
         if (event.useInteractedBlock() == Event.Result.DENY) return;
         switch (event.getAction()) {
@@ -301,6 +303,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onPlayerDropItem(PlayerDropItemEvent event) {
+        if (BuildWorld.isLocalCopy(event.getPlayer().getWorld())) return;
         event.setCancelled(true);
     }
 
@@ -347,7 +350,8 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onEntityPlace(EntityPlaceEvent event) {
-        if (event.getPlayer().isOp()) return;
+        if (BuildWorld.isLocalCopy(event.getEntity().getWorld())) return;
+        if (event.getPlayer() == null || event.getPlayer().isOp()) return;
         if (event.getEntity() instanceof CommandMinecart) {
             plugin.getLogger().info(event.getPlayer().getName() + " tried placing Command Minecart");
             event.setCancelled(true);
@@ -427,11 +431,13 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onPlayerPortal(PlayerPortalEvent event) {
+        if (BuildWorld.isLocalCopy(event.getFrom().getWorld())) return;
         event.setCancelled(true);
     }
 
     @EventHandler
     private void onEntityPortal(EntityPortalEvent event) {
+        if (BuildWorld.isLocalCopy(event.getFrom().getWorld())) return;
         event.setCancelled(true);
     }
 
@@ -515,6 +521,7 @@ public final class CreativeListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player)) return;
         Player player = (Player) event.getWhoClicked();
         if (player.isOp()) return;
+        if (BuildWorld.isLocalCopy(player.getWorld())) return;
         if (item.isSimilar(new ItemStack(item.getType()))) return;
         if (item.serializeAsBytes().length < 1024) return;
         event.setCancelled(true);
@@ -564,6 +571,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onHangingBreakByEntity(HangingBreakByEntityEvent event) {
+        if (BuildWorld.isLocalCopy(event.getEntity().getWorld())) return;
         if (event.getRemover() instanceof Player player) {
             checkBuildEvent(player, event.getEntity().getLocation().getBlock(), event);
         } else if (event.getRemover() instanceof Projectile projectile) {

@@ -53,6 +53,8 @@ public final class BuildWorld {
     private transient long mobCooldown = 0;
     private transient boolean keepInMemory;
     private static int tmpWorldIndex;
+    /** Name prefix of local world copies, which Creative leaves alone. */
+    public static final String LOCAL_COPY_PREFIX = "tmp_";
 
     public static final Comparator<BuildWorld> NAME_SORT = new Comparator<BuildWorld>() {
             @Override public int compare(BuildWorld a, BuildWorld b) {
@@ -523,7 +525,7 @@ public final class BuildWorld {
         String tmpPath = null;
         File tmpDest = null;
         do {
-            tmpPath = String.format("tmp_%03d_%s", tmpWorldIndex++, getPath());
+            tmpPath = String.format(LOCAL_COPY_PREFIX + "%03d_%s", tmpWorldIndex++, getPath());
             tmpDest = new File(getWorldsFolder(), tmpPath);
         } while (tmpDest.exists());
         final File finalDest = tmpDest;
@@ -552,6 +554,14 @@ public final class BuildWorld {
         final World world = createWorld(name);
         world.setAutoSave(false);
         return world;
+    }
+
+    /**
+     * Local copies are made for other plugins, such as minigames or
+     * raids, which manage them on their own.
+     */
+    public static boolean isLocalCopy(final World world) {
+        return world != null && world.getName().startsWith(LOCAL_COPY_PREFIX);
     }
 
     public static BuildWorld findWithPath(final String name) {
