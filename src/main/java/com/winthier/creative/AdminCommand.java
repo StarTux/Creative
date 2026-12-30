@@ -9,6 +9,7 @@ import com.cavetale.core.connect.NetworkServer;
 import com.cavetale.core.event.minigame.MinigameMatchType;
 import com.cavetale.core.perm.Perm;
 import com.cavetale.core.playercache.PlayerCache;
+import com.winthier.creative.chunkupdate.ChunkUpdateCommand;
 import com.winthier.creative.file.Files;
 import com.winthier.creative.sql.SQLReview;
 import com.winthier.creative.sql.SQLWorld;
@@ -53,7 +54,7 @@ import static net.kyori.adventure.text.format.TextDecoration.*;
 
 public final class AdminCommand extends AbstractCommand<CreativePlugin> {
     private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("yyyy MMM dd HH:mm:ss");
-    protected AutoConverter autoConverter;
+
     AdminCommand(final CreativePlugin plugin) {
         super(plugin, "creativeadmin");
     }
@@ -184,9 +185,6 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .completers(AdminCommand::completeWorldPaths,
                         AdminCommand::completeWorldPaths)
             .senderCaller(this::move);
-        rootNode.addChild("autoconvert").denyTabCompletion()
-            .description("Load and save all worlds")
-            .senderCaller(this::autoConvertCommand);
         rootNode.addChild("transferall").arguments("<from> <to>")
             .description("Account transfer")
             .completers(CommandArgCompleter.PLAYER_CACHE,
@@ -252,6 +250,11 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .senderCaller(this::purposeImport);
         // World node
         new AdminWorldCommands(plugin, rootNode.addChild("world")).enable();
+        // Update chunks node
+        new ChunkUpdateCommand(
+            plugin,
+            rootNode.addChild("updatechunks").description("Update chunks saved by an older Minecraft version")
+        ).enable();
     }
 
     private static List<String> supplyWorldPaths() {
@@ -1113,19 +1116,6 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .where(c -> c.eq("world", fromPath))
             .async(num -> plugin.getLogger().info(moveId + ": " + num + " world trusts"));
         return true;
-    }
-
-    private void autoConvertCommand(CommandSender sender) {
-        requireCreativeServer();
-        if (!(sender instanceof ConsoleCommandSender)) {
-            throw new CommandWarn("Console expected");
-        }
-        if (autoConverter != null) {
-            throw new CommandWarn("An auto convesion task is already running");
-        }
-        sender.sendMessage(text("Starting auto conversion. See console...", YELLOW));
-        autoConverter = new AutoConverter(plugin);
-        autoConverter.start();
     }
 
     private boolean transferAllCommand(CommandSender sender, String[] args) {

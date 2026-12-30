@@ -1,0 +1,325 @@
+package com.winthier.creative.chunkupdate;
+
+import com.cavetale.core.struct.Vec2i;
+import com.winthier.creative.BuildWorld;
+import com.winthier.creative.CreativePlugin;
+import com.winthier.creative.util.Json;
+import java.io.File;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.World;
+import org.bukkit.scheduler.BukkitTask;
+
+/**
+ * Load and save every finished chunk which was last saved by an older
+ * Minecraft version, one world at a time.
+ *
+ * Chunks saved before 26.4 are set back to an earlier generation
+ * status when they are first loaded, and do not list their signs and
+ * chests until they tick.  Minigames load a fresh copy of the map for
+ * every match, so this repeats until the original is updated.
+ *
+ * The region files tell what is left to do, so an interrupted world
+ * resumes where it stopped.  Finished worlds are remembered in a file
+ * so they need not be scanned again.
+ */
+@RequiredArgsConstructor
+public final class ChunkUpdater {
+    private static final String SAVE_FILE = "chunkupdate.json";
+    private static final int MAX_LOADING = 8;
+    /** In milliseconds. A tick may take 50. */
+    private static final double MAX_TICK_TIME = 40.0;
+    private static final int LOG_INTERVAL = 20 * 10;
+    private final CreativePlugin plugin;
+    private final Deque<String> worlds = new ArrayDeque<>();
+    private final Set<String> postponed = new HashSet<>();
+    private final List<String> problems = new ArrayList<>();
+    private BukkitTask task;
+    private SaveFile saveFile;
+    private boolean stopping;
+    private int worldCount;
+    private int finishedWorldCount;
+    private int updatedChunkCount;
+    private int ticks;
+    // Current world
+    private String path;
+    private World world;
+    private boolean loadedByUs;
+    private boolean scanning;
+    private final Deque<Vec2i> chunks = new ArrayDeque<>();
+    private int chunkCount;
+    private int loading;
+
+    static final class SaveFile {
+        private int dataVersion;
+        private Set<String> finished = new TreeSet<>();
+    }
+
+    public boolean isRunning() {
+        return task != null;
+    }
+
+    /**
+     * Start updating.
+     * @param paths the world paths
+     * @param force true to scan worlds again which are known to be
+     *   finished
+     * @return the number of worlds to check
+     */
+    public int start(final List<String> paths, final boolean force) {
+        if (isRunning()) throw new IllegalStateException("Already running");
+        loadSaveFile();
+        worlds.clear();
+        for (String it : paths) {
+            if (force || !saveFile.finished.contains(it)) worlds.add(it);
+        }
+        if (worlds.isEmpty()) return 0;
+        postponed.clear();
+        problems.clear();
+        stopping = false;
+        worldCount = worlds.size();
+        finishedWorldCount = 0;
+        updatedChunkCount = 0;
+        ticks = 0;
+        path = null;
+        world = null;
+        scanning = false;
+        chunks.clear();
+        loading = 0;
+        log("Checking " + worldCount + " worlds");
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+        return worldCount;
+    }
+
+    /**
+     * Finish the chunks which are already loading, save the current
+     * world, then stop.
+     */
+    public void stop() {
+        stopping = true;
+    }
+
+    /**
+     * Stop right away.  Creative saves and unloads its worlds.
+     */
+    public void disable() {
+        if (task != null) task.cancel();
+        task = null;
+    }
+
+    public List<String> getStatus() {
+        final List<String> result = new ArrayList<>();
+        if (isRunning()) {
+            result.add((stopping ? "Stopping. " : "Running. ") + worlds.size() + " of " + worldCount + " worlds waiting");
+            if (scanning) {
+                result.add("Scanning " + path);
+            } else if (path != null) {
+                result.add("Updating " + path + ": " + (chunkCount - chunks.size() - loading) + "/" + chunkCount + " chunks");
+            }
+            if (isLagging()) result.add("Waiting for the server to catch up");
+        } else {
+            result.add("Not running");
+        }
+        result.add(summary());
+        for (String problem : problems) {
+            result.add("Problem: " + problem);
+        }
+        return result;
+    }
+
+    private String summary() {
+        return "Finished " + finishedWorldCount + "/" + worldCount + " worlds, updated "
+            + updatedChunkCount + " chunks, " + problems.size() + " problems";
+    }
+
+    private void tick() {
+        ticks += 1;
+        if (scanning) return;
+        if (path == null) {
+            nextWorld();
+            return;
+        }
+        if (Bukkit.getWorld(path) != world) {
+            problem("World was unloaded by something else");
+            closeWorld();
+            return;
+        }
+        if (ticks % LOG_INTERVAL == 0) {
+            log(path + ": " + (chunkCount - chunks.size() - loading) + "/" + chunkCount + " chunks");
+        }
+        if (stopping) chunks.clear();
+        while (!chunks.isEmpty() && loading < MAX_LOADING && !isLagging()) {
+            loadChunk(chunks.removeFirst());
+        }
+        if (chunks.isEmpty() && loading == 0) finishWorld();
+    }
+
+    private static boolean isLagging() {
+        return Bukkit.getAverageTickTime() > MAX_TICK_TIME;
+    }
+
+    private void nextWorld() {
+        if (stopping || worlds.isEmpty()) {
+            task.cancel();
+            task = null;
+            log((stopping ? "Stopped. " : "Done! ") + summary());
+            for (String problem : problems) {
+                plugin.getLogger().warning("[ChunkUpdater] " + problem);
+            }
+            return;
+        }
+        path = worlds.removeFirst();
+        final BuildWorld buildWorld = plugin.getBuildWorldByPath(path);
+        if (buildWorld == null || !buildWorld.getWorldFolder().isDirectory()) {
+            problem("World not found");
+            closeWorld();
+            return;
+        }
+        world = buildWorld.getWorld();
+        if (world != null && !world.getPlayers().isEmpty()) {
+            // Try again once all other worlds are done
+            if (postponed.add(path)) {
+                worlds.addLast(path);
+            } else {
+                problem("Players are in this world");
+            }
+            closeWorld();
+            return;
+        }
+        // The scan reads the files
+        if (world != null) world.save(true);
+        scan(buildWorld.getWorldFolder(), this::updateWorld);
+    }
+
+    private void scan(final File folder, final Consumer<WorldScan> callback) {
+        scanning = true;
+        final int dataVersion = saveFile.dataVersion;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                final WorldScan scan = WorldScan.of(folder, dataVersion);
+                if (!plugin.isEnabled()) return;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (!isRunning()) return;
+                        scanning = false;
+                        callback.accept(scan);
+                    });
+            });
+    }
+
+    private void updateWorld(final WorldScan scan) {
+        if (!scan.errors().isEmpty()) {
+            // Minecraft would replace damaged chunks with new ones, even if only their neighbors are loaded
+            reportErrors(scan);
+            closeWorld();
+            return;
+        }
+        if (scan.outdated().isEmpty() || stopping) {
+            onFinalScan(scan);
+            return;
+        }
+        final BuildWorld buildWorld = plugin.getBuildWorldByPath(path);
+        world = buildWorld != null ? buildWorld.getWorld() : null;
+        loadedByUs = world == null;
+        if (loadedByUs && buildWorld != null) {
+            try {
+                world = buildWorld.loadWorld();
+            } catch (RuntimeException re) {
+                plugin.getLogger().log(Level.SEVERE, "[ChunkUpdater] Loading " + path, re);
+            }
+        }
+        if (world == null) {
+            problem("Could not load world");
+            closeWorld();
+            return;
+        }
+        // Creative unloads worlds when the last player leaves
+        buildWorld.setKeepInMemory(true);
+        chunks.addAll(scan.outdated());
+        chunkCount = chunks.size();
+        log(path + ": Updating " + chunkCount + " chunks, " + worlds.size() + " worlds waiting");
+    }
+
+    private void loadChunk(final Vec2i vec) {
+        loading += 1;
+        final World theWorld = world;
+        // Do not turn off generation, or outdated chunks will not load.
+        theWorld.getChunkAtAsync(vec.x, vec.z, true).whenComplete((final Chunk chunk, final Throwable error) -> {
+                if (theWorld != world) return;
+                loading -= 1;
+                if (error != null) {
+                    plugin.getLogger().log(Level.SEVERE, "[ChunkUpdater] " + path + ": Chunk " + vec.x + " " + vec.z, error);
+                }
+            });
+    }
+
+    /**
+     * All chunks are loaded.  Save them, then verify the files.
+     */
+    private void finishWorld() {
+        final File folder = world.getWorldFolder();
+        world.save(true);
+        if (loadedByUs) plugin.unloadEmptyWorld(world);
+        scan(folder, this::onFinalScan);
+    }
+
+    private void onFinalScan(final WorldScan scan) {
+        final int remaining = scan.outdated().size();
+        if (chunkCount > 0) updatedChunkCount += Math.max(0, chunkCount - remaining);
+        if (!scan.errors().isEmpty()) {
+            reportErrors(scan);
+        } else if (remaining > 0) {
+            if (!stopping) problem(remaining + " chunks could not be updated");
+        } else {
+            finishedWorldCount += 1;
+            saveFile.finished.add(path);
+            Json.save(new File(plugin.getDataFolder(), SAVE_FILE), saveFile, true);
+        }
+        closeWorld();
+    }
+
+    private void reportErrors(final WorldScan scan) {
+        for (String error : scan.errors()) {
+            plugin.getLogger().warning("[ChunkUpdater] " + path + ": " + error);
+        }
+        problem(scan.errors().size() + " chunks or files could not be read. See console");
+    }
+
+    private void closeWorld() {
+        final BuildWorld buildWorld = plugin.getBuildWorldByPath(path);
+        if (buildWorld != null) buildWorld.setKeepInMemory(false);
+        path = null;
+        world = null;
+        chunks.clear();
+        chunkCount = 0;
+        loading = 0;
+    }
+
+    /**
+     * Finished worlds are only valid for one Minecraft version.
+     */
+    private void loadSaveFile() {
+        final int dataVersion = Bukkit.getUnsafe().getDataVersion();
+        saveFile = Json.load(new File(plugin.getDataFolder(), SAVE_FILE), SaveFile.class, SaveFile::new);
+        if (saveFile == null || saveFile.dataVersion != dataVersion) {
+            saveFile = new SaveFile();
+            saveFile.dataVersion = dataVersion;
+        }
+    }
+
+    private void problem(final String message) {
+        problems.add(path + ": " + message);
+    }
+
+    private void log(final String message) {
+        plugin.getLogger().info("[ChunkUpdater] " + message);
+    }
+}

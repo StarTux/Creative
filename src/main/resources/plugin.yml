@@ -72,7 +72,10 @@ commands:
       /cra import <world>
       /cra load <world>
       /cra unload <world>
-      /cra autoconvert - Auto convert worlds
+      /cra updatechunks start - Update chunks of all minigame worlds
+      /cra updatechunks start all|<world> - Update other worlds
+      /cra updatechunks stop
+      /cra updatechunks status
       /cra transferall <from> <to> - Transfer all worlds
 
   ctp:

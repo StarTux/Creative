@@ -1,6 +1,7 @@
 package com.winthier.creative;
 
 import com.cavetale.core.connect.NetworkServer;
+import com.winthier.creative.chunkupdate.ChunkUpdater;
 import com.winthier.creative.review.MapReviews;
 import com.winthier.creative.sql.Database;
 import com.winthier.creative.sql.SQLWorld;
@@ -41,6 +42,7 @@ public final class CreativePlugin extends JavaPlugin {
     private final CoreWorlds coreWorlds = new CoreWorlds(this);
     private final MapVotes mapVotes = new MapVotes();
     private final MapReviews mapReviews = new MapReviews();
+    private final ChunkUpdater chunkUpdater = new ChunkUpdater(this);
     // Commands
     private final AdminCommand adminCommand = new AdminCommand(this);
     private final CreativeCommand creativeCommand = new CreativeCommand(this);
@@ -90,6 +92,7 @@ public final class CreativePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        chunkUpdater.disable();
         if (isCreativeServer()) {
             worldEditListener.disable();
             for (Player player: getServer().getOnlinePlayers()) {
@@ -108,7 +111,7 @@ public final class CreativePlugin extends JavaPlugin {
         mapReviews.disable();
     }
 
-    protected boolean unloadEmptyWorld(final World world) {
+    public boolean unloadEmptyWorld(final World world) {
         if (world == null) return false;
         if (!world.getPlayers().isEmpty()) return false;
         world.save();
