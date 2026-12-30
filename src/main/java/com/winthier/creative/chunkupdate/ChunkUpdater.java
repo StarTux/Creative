@@ -14,7 +14,9 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.World;
@@ -36,14 +38,16 @@ import org.bukkit.scheduler.BukkitTask;
 @RequiredArgsConstructor
 public final class ChunkUpdater {
     private static final String SAVE_FILE = "chunkupdate.json";
-    private static final int MAX_LOADING = 8;
-    /** In milliseconds. A tick may take 50. */
+    public static final int MAX_SPEED = 256;
+    /** In milliseconds. A tick may take 50. Only matters while players are online. */
     private static final double MAX_TICK_TIME = 40.0;
     private static final int LOG_INTERVAL = 20 * 10;
     private final CreativePlugin plugin;
     private final Deque<String> worlds = new ArrayDeque<>();
     private final Set<String> postponed = new HashSet<>();
     private final List<String> problems = new ArrayList<>();
+    /** How many chunks may load at the same time. */
+    @Getter @Setter private int speed = 32;
     private BukkitTask task;
     private SaveFile saveFile;
     private boolean stopping;
@@ -120,7 +124,7 @@ public final class ChunkUpdater {
     public List<String> getStatus() {
         final List<String> result = new ArrayList<>();
         if (isRunning()) {
-            result.add((stopping ? "Stopping. " : "Running. ") + worlds.size() + " of " + worldCount + " worlds waiting");
+            result.add((stopping ? "Stopping. " : "Running. ") + worlds.size() + " of " + worldCount + " worlds waiting. Speed " + speed);
             if (scanning) {
                 result.add("Scanning " + path);
             } else if (path != null) {
@@ -158,14 +162,14 @@ public final class ChunkUpdater {
             log(path + ": " + (chunkCount - chunks.size() - loading) + "/" + chunkCount + " chunks");
         }
         if (stopping) chunks.clear();
-        while (!chunks.isEmpty() && loading < MAX_LOADING && !isLagging()) {
+        while (!chunks.isEmpty() && loading < speed && !isLagging()) {
             loadChunk(chunks.removeFirst());
         }
         if (chunks.isEmpty() && loading == 0) finishWorld();
     }
 
     private static boolean isLagging() {
-        return Bukkit.getAverageTickTime() > MAX_TICK_TIME;
+        return !Bukkit.getOnlinePlayers().isEmpty() && Bukkit.getAverageTickTime() > MAX_TICK_TIME;
     }
 
     private void nextWorld() {

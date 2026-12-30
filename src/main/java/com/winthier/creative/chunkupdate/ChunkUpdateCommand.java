@@ -1,5 +1,6 @@
 package com.winthier.creative.chunkupdate;
 
+import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.winthier.creative.BuildWorld;
@@ -27,6 +28,10 @@ public final class ChunkUpdateCommand {
         parentNode.addChild("stop").denyTabCompletion()
             .description("Stop updating")
             .senderCaller(this::stop);
+        parentNode.addChild("speed").arguments("<chunks>")
+            .description("Set how many chunks load at the same time")
+            .completers(CommandArgCompleter.integer(i -> i >= 1 && i <= ChunkUpdater.MAX_SPEED))
+            .senderCaller(this::speed);
         parentNode.addChild("status").denyTabCompletion()
             .description("Show progress and problems")
             .senderCaller(this::status);
@@ -70,6 +75,14 @@ public final class ChunkUpdateCommand {
         if (!plugin.getChunkUpdater().isRunning()) throw new CommandWarn("Not running");
         plugin.getChunkUpdater().stop();
         sender.sendMessage(text("Stopping after the current chunks", YELLOW));
+    }
+
+    private boolean speed(final CommandSender sender, final String[] args) {
+        if (args.length != 1) return false;
+        final int speed = CommandArgCompleter.requireInt(args[0], i -> i >= 1 && i <= ChunkUpdater.MAX_SPEED);
+        plugin.getChunkUpdater().setSpeed(speed);
+        sender.sendMessage(text("Loading up to " + speed + " chunks at the same time", YELLOW));
+        return true;
     }
 
     private void status(final CommandSender sender) {

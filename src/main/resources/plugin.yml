@@ -74,6 +74,7 @@ commands:
       /cra unload <world>
       /cra updatechunks start - Update chunks of all minigame worlds
       /cra updatechunks start all|<world> - Update other worlds
+      /cra updatechunks speed <chunks>
       /cra updatechunks stop
       /cra updatechunks status
       /cra transferall <from> <to> - Transfer all worlds
