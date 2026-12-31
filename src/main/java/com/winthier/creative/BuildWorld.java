@@ -9,6 +9,7 @@ import com.winthier.creative.file.Files;
 import com.winthier.creative.sql.SQLReview;
 import com.winthier.creative.sql.SQLWorld;
 import com.winthier.creative.sql.SQLWorldTrust;
+import com.winthier.creative.util.Json;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +31,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import static com.winthier.creative.ConnectListener.broadcastWorldUpdate;
@@ -284,15 +286,29 @@ public final class BuildWorld {
         creator.generator(row.getGenerator());
         creator.environment(row.getEnvironmentValue());
         creator.generateStructures(row.isGenerateStructures());
-        if (row.getGeneratorSettings() != null) {
-            creator.generatorSettings(row.getGeneratorSettings());
-        }
         if (row.getSeed() != null) creator.seed(row.getSeed());
         creator.type(row.getWorldTypeValue());
+        applyGeneratorSettings(creator);
         creator.keepSpawnLoaded(TriState.FALSE);
         final World result = creator.createWorld();
         applyWorld(result);
         return result;
+    }
+
+    /**
+     * Only vanilla flat worlds use the generator settings, but Paper
+     * refuses to load any new world if they are not valid JSON.  Many
+     * old worlds have presets from before Minecraft 1.13.
+     */
+    private void applyGeneratorSettings(final WorldCreator creator) {
+        final String settings = row.getGeneratorSettings();
+        if (settings == null || settings.isEmpty()) return;
+        if (creator.type() != WorldType.FLAT || creator.generator() != null) return;
+        if (!Json.isObject(settings)) {
+            plugin().getLogger().warning("[" + getPath() + "] Ignoring generator settings which are not JSON: " + settings);
+            return;
+        }
+        creator.generatorSettings(settings);
     }
 
     /**

@@ -2,11 +2,17 @@ package com.winthier.creative.util;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.function.Supplier;
 
 public final class Json {
@@ -51,5 +57,19 @@ public final class Json {
 
     public static <T> T deserialize(String json, Class<T> type) {
         return GSON.fromJson(json, type);
+    }
+
+    /**
+     * Check for a strict JSON object, which is what Paper expects of
+     * generator settings.
+     */
+    public static boolean isObject(final String json) {
+        try (JsonReader reader = new JsonReader(new StringReader(json))) {
+            reader.setStrictness(Strictness.STRICT);
+            return GSON.getAdapter(JsonObject.class).read(reader) != null
+                && reader.peek() == JsonToken.END_DOCUMENT;
+        } catch (IOException | JsonParseException | ClassCastException e) {
+            return false;
+        }
     }
 }

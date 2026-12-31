@@ -5,16 +5,9 @@ import com.cavetale.core.command.CommandContext;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.event.minigame.MinigameMatchType;
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.Strictness;
-import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
 import com.winthier.creative.sql.SQLWorld;
+import com.winthier.creative.util.Json;
 import java.io.File;
-import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -89,7 +82,7 @@ public final class AdminSetCommand {
         },
         GENERATOR_SETTINGS("generatorSettings", true, Effect.FIRST_LOAD, SQLWorld::getGeneratorSettings) {
             @Override void set(final CommandSender sender, final SQLWorld row, final String value) {
-                if (value != null && !isJsonObject(value)) {
+                if (value != null && !Json.isObject(value)) {
                     throw new CommandWarn("JSON object expected: " + value);
                 }
                 row.setGeneratorSettings(value);
@@ -99,7 +92,7 @@ public final class AdminSetCommand {
                 final Set<String> result = new LinkedHashSet<>();
                 result.add(FLAT_SETTINGS);
                 for (String it : usedValues(SQLWorld::getGeneratorSettings)) {
-                    if (isJsonObject(it)) result.add(it);
+                    if (Json.isObject(it)) result.add(it);
                 }
                 return result;
             }
@@ -279,20 +272,6 @@ public final class AdminSetCommand {
             return Long.parseLong(value);
         } catch (NumberFormatException nfe) {
             return (long) value.hashCode();
-        }
-    }
-
-    /**
-     * Paper refuses to load a world if its generator settings are not
-     * a strict JSON object.
-     */
-    static boolean isJsonObject(final String value) {
-        try (JsonReader reader = new JsonReader(new StringReader(value))) {
-            reader.setStrictness(Strictness.STRICT);
-            return new Gson().getAdapter(JsonObject.class).read(reader) != null
-                && reader.peek() == JsonToken.END_DOCUMENT;
-        } catch (IOException | JsonParseException | ClassCastException e) {
-            return false;
         }
     }
 
