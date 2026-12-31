@@ -26,7 +26,6 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
@@ -870,9 +869,9 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
 
     private boolean importCommand(CommandSender sender, String[] args) {
         requireCreativeServer();
-        if (args.length != 2) return false;
+        if (args.length != 1 && args.length != 2) return false;
         String name = args[0];
-        String generator = args[1];
+        final String generator = args.length >= 2 ? args[1] : null;
         final World world = plugin.getServer().getWorld(name);
         if (world == null) {
             throw new CommandWarn("World not found: " + name);
@@ -881,9 +880,9 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (plugin.getBuildWorldByPathIgnoreCase(name) != null) {
             throw new CommandWarn("Build world already exists: " + name);
         }
-        WorldCreator creator = WorldCreator.name(name);
-        creator.copy(world);
-        BuildWorld buildWorld = new BuildWorld(name, name, null);
+        final BuildWorld buildWorld = new BuildWorld(name, name, null);
+        buildWorld.importWorld(world);
+        buildWorld.getRow().setGenerator(generator);
         buildWorld.insertAsync(() -> {
                 plugin.getBuildWorlds().add(buildWorld);
                 sender.sendMessage(text("World '" + world.getName() + "' imported", YELLOW));
