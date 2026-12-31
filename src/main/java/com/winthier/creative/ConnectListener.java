@@ -19,7 +19,7 @@ public final class ConnectListener implements Listener {
         if (event.getChannel().equals(CHANNEL_WORLD_UPDATE)) {
             final String path = event.getPayload();
             plugin().getLogger().info("World update received: " + path);
-            plugin().reloadBuildWorldAsync(path, bw -> { });
+            plugin().getBuildWorlds().reloadAsync(path, bw -> { });
         }
     }
 

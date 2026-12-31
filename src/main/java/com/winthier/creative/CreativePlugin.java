@@ -4,21 +4,15 @@ import com.cavetale.core.connect.NetworkServer;
 import com.winthier.creative.chunkupdate.ChunkUpdater;
 import com.winthier.creative.review.MapReviews;
 import com.winthier.creative.sql.Database;
-import com.winthier.creative.sql.SQLWorld;
-import com.winthier.creative.sql.SQLWorldTrust;
 import com.winthier.creative.vote.MapVotes;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Consumer;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -27,13 +21,12 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import static com.winthier.creative.sql.Database.sql;
 
 @Getter
 public final class CreativePlugin extends JavaPlugin {
     private static CreativePlugin instance = null;
     private final Database database = new Database();
-    private final List<BuildWorld> buildWorlds = new ArrayList<>();
+    private final BuildWorlds buildWorlds = new BuildWorlds(this);
     private final Map<String, PlotWorld> plotWorlds = new LinkedHashMap<>();
     private final Permission permission = new Permission(this);
     private final Set<UUID> ignores = new HashSet<>();
@@ -62,7 +55,7 @@ public final class CreativePlugin extends JavaPlugin {
         creativeCommand.enable();
         ctpCommand.enable();
         kitCommand.enable();
-        loadBuildWorlds();
+        buildWorlds.load();
         if (isCreativeServer()) {
             coreWorlds.register();
             saveResource("permissions.yml", false);
@@ -75,12 +68,7 @@ public final class CreativePlugin extends JavaPlugin {
             }
             loadPlotWorlds();
             worldEditListener.enable();
-            for (BuildWorld buildWorld : buildWorlds) {
-                if (buildWorld.isSet(BuildWorld.Flag.KEEP_IN_MEMORY)) {
-                    getLogger().info("Loading Keep In Memory world: " + buildWorld.getPath());
-                    buildWorld.loadWorld();
-                }
-            }
+            buildWorlds.loadKeepInMemoryWorlds();
         }
         mapVotes.enable();
         mapReviews.enable();
@@ -99,111 +87,20 @@ public final class CreativePlugin extends JavaPlugin {
             for (Player player: getServer().getOnlinePlayers()) {
                 permission.resetPermissions(player);
             }
-            // Unload all empty worlds!
-            for (BuildWorld buildWorld : buildWorlds) {
-                World world = buildWorld.getWorld();
-                if (world != null) {
-                    unloadEmptyWorld(world);
-                }
-            }
+            buildWorlds.unloadEmptyWorlds();
             coreWorlds.unregister();
         }
         mapVotes.disable();
         mapReviews.disable();
     }
 
-    public boolean unloadEmptyWorld(final World world) {
-        if (world == null) return false;
-        if (!world.getPlayers().isEmpty()) return false;
-        world.save();
-        if (!Bukkit.unloadWorld(world, true)) return false;
-        getLogger().info("Unloaded world " + world.getName());
-        return true;
-    }
-
     public void reloadAllConfigs() {
-        loadBuildWorlds();
+        buildWorlds.load();
         reloadConfig();
         if (isCreativeServer) {
             permission.reload();
             loadPlotWorlds();
         }
-    }
-
-    public void loadBuildWorlds() {
-        Map<String, BuildWorld> worlds = new HashMap<>();
-        for (SQLWorld row : sql().find(SQLWorld.class).findList()) {
-            worlds.put(row.getPath(), new BuildWorld(row, List.of()));
-        }
-        for (SQLWorldTrust row : sql().find(SQLWorldTrust.class).findList()) {
-            BuildWorld world = worlds.get(row.getWorld());
-            if (world == null) {
-                getLogger().warning("loadBuildWorlds: WorldTrust without world: " + row);
-                continue;
-            }
-            world.getTrusted().put(row.getPlayer(), row);
-        }
-        buildWorlds.clear();
-        buildWorlds.addAll(worlds.values());
-    }
-
-    public void reloadBuildWorldAsync(final String path, Consumer<BuildWorld> callback) {
-        sql().find(SQLWorld.class).eq("path", path).findUniqueAsync(worldRow -> {
-                if (worldRow == null) {
-                    // The world was removed or moved
-                    if (buildWorlds.removeIf(it -> path.equals(it.getPath()))) {
-                        getLogger().info("World no longer exists: " + path);
-                    } else {
-                        getLogger().warning("reloadBuildWorldAsync: World not found: " + path);
-                    }
-                    return;
-                }
-                sql().find(SQLWorldTrust.class).eq("world", path).findListAsync(trustedList -> {
-                        // The database may ignore case, so the paths can differ
-                        buildWorlds.removeIf(it -> path.equals(it.getPath()) || worldRow.getPath().equals(it.getPath()));
-                        final BuildWorld buildWorld = new BuildWorld(worldRow, trustedList);
-                        buildWorlds.add(buildWorld);
-                        callback.accept(buildWorld);
-                    });
-            });
-    }
-
-    public BuildWorld getBuildWorldByPath(String path) {
-        for (BuildWorld buildWorld : buildWorlds) {
-            if (path.equals(buildWorld.getPath())) {
-                return buildWorld;
-            }
-        }
-        return null;
-    }
-
-    public BuildWorld getBuildWorldByPathIgnoreCase(String path) {
-        for (BuildWorld buildWorld : buildWorlds) {
-            if (path.equalsIgnoreCase(buildWorld.getPath())) {
-                return buildWorld;
-            }
-        }
-        return null;
-    }
-
-    public BuildWorld getBuildWorldByWorld(World world) {
-        if (world == null) return null;
-        return getBuildWorldByPath(world.getName());
-    }
-
-    public PlayerWorldList getPlayerWorldList(UUID uuid) {
-        PlayerWorldList result = new PlayerWorldList();
-        for (BuildWorld buildWorld : buildWorlds) {
-            Trust trust = buildWorld.getTrust(uuid);
-            if (trust.isOwner()) {
-                result.owner.add(buildWorld);
-            } else if (trust.canBuild()) {
-                result.build.add(buildWorld);
-            } else if (trust.canVisit()) {
-                result.visit.add(buildWorld);
-            }
-        }
-        return result;
     }
 
     public boolean toggleIgnore(Player player) {
@@ -252,20 +149,6 @@ public final class CreativePlugin extends JavaPlugin {
 
     public PlotWorld getPlotWorld(World world) {
         return plotWorlds.get(world.getName());
-    }
-
-    public List<String> completeWorldNames(Player player, String arg) {
-        List<String> result = new ArrayList<>();
-        String argl = arg.toLowerCase();
-        UUID uuid = player.getUniqueId();
-        for (BuildWorld buildWorld : buildWorlds) {
-            String name = buildWorld.getName();
-            if (name == null) name = buildWorld.getPath();
-            if (buildWorld.getTrust(uuid).canVisit() && name.toLowerCase().contains(argl)) {
-                result.add(buildWorld.getName());
-            }
-        }
-        return result;
     }
 
     public static CreativePlugin plugin() {

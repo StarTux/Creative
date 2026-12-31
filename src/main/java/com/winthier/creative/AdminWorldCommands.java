@@ -33,7 +33,7 @@ public final class AdminWorldCommands {
 
     private void stillThere(CommandSender sender) {
         int notFoundCount = 0;
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             if (buildWorld.getWorldFolder().exists()) continue;
             notFoundCount += 1;
             sender.sendMessage(
@@ -56,7 +56,7 @@ public final class AdminWorldCommands {
         int fixLevelDatCount = 0;
         int fixEnvCount = 0;
         int totalEnvCount = 0;
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             final File folder = buildWorld.getWorldFolder();
             if (!folder.exists()) continue;
             final File levelDat = new File(folder, "level.dat.json");
@@ -77,7 +77,7 @@ public final class AdminWorldCommands {
                 if (result) fixEnvCount += 1;
             }
         }
-        sender.sendMessage(text("Fixed " + fixLevelDatCount + "/" + plugin.getBuildWorlds().size() + " level.dat(s)", YELLOW));
+        sender.sendMessage(text("Fixed " + fixLevelDatCount + "/" + plugin.getBuildWorlds().all().size() + " level.dat(s)", YELLOW));
         sender.sendMessage(text("Fixed " + fixEnvCount + "/" + totalEnvCount + " environment(s)", YELLOW));
     }
 

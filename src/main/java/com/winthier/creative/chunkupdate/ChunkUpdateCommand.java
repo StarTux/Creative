@@ -40,7 +40,7 @@ public final class ChunkUpdateCommand {
     private List<String> completeStart() {
         final List<String> result = new ArrayList<>();
         result.add(ALL);
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             result.add(buildWorld.getPath());
         }
         return result;
@@ -53,10 +53,10 @@ public final class ChunkUpdateCommand {
         final boolean oneWorld = args.length == 1 && !args[0].equals(ALL);
         final List<String> paths = new ArrayList<>();
         if (oneWorld) {
-            if (plugin.getBuildWorldByPath(args[0]) == null) throw new CommandWarn("World not found: " + args[0]);
+            if (plugin.getBuildWorlds().getByPath(args[0]) == null) throw new CommandWarn("World not found: " + args[0]);
             paths.add(args[0]);
         } else {
-            for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+            for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
                 if (args.length == 0 && buildWorld.getRow().parsePurpose() != BuildWorldPurpose.MINIGAME) continue;
                 paths.add(buildWorld.getPath());
             }

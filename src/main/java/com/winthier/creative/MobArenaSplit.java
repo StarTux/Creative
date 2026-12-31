@@ -110,7 +110,7 @@ public final class MobArenaSplit {
         log("[" + path + "] done, pasted " + pasteCount);
         newBuildWorld.insertAsync(() -> {
                 plugin().getBuildWorlds().add(newBuildWorld);
-                plugin().unloadEmptyWorld(newBuildWorld.getWorld());
+                plugin().getBuildWorlds().unloadEmptyWorld(newBuildWorld.getWorld());
                 doneCount += 1;
                 Bukkit.getScheduler().runTask(plugin(), this::iter);
             });

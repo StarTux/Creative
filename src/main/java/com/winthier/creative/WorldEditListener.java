@@ -35,7 +35,7 @@ final class WorldEditListener {
         final Player player = Bukkit.getPlayerExact(actor.getName());
         final World world = Bukkit.getWorld(event.getWorld().getName());
         // Do nothing outside of plot worlds.
-        final BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null) {
             return;
         }

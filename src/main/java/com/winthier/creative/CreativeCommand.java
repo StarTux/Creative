@@ -162,7 +162,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     public List<String> completeWorldNames(CommandContext context, CommandNode node, String arg) {
         if (!context.isPlayer()) return List.of();
-        return plugin.completeWorldNames(context.player, arg);
+        return plugin.getBuildWorlds().completeNames(context.player, arg);
     }
 
     private boolean creative(CommandSender sender, String[] args) {
@@ -181,7 +181,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
         if (args.length == 0) return false;
         final String worldName = String.join(" ", args);
         BuildWorld result = null;
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             if (!worldName.equals(buildWorld.getName())) continue;
             Trust trust = buildWorld.getTrust(remote.getUniqueId());
             if (trust.isOwner()) {
@@ -205,7 +205,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private void listWorlds(Player player) {
-        PlayerWorldList list = plugin.getPlayerWorldList(player.getUniqueId());
+        PlayerWorldList list = plugin.getBuildWorlds().getPlayerWorldList(player.getUniqueId());
         player.sendMessage(text("Your World List", GREEN));
         if (!list.owner.isEmpty()) {
             listWorlds(player, list.owner, "Worlds you own");
@@ -214,7 +214,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private void listVisits(Player player) {
-        PlayerWorldList list = plugin.getPlayerWorldList(player.getUniqueId());
+        PlayerWorldList list = plugin.getBuildWorlds().getPlayerWorldList(player.getUniqueId());
         player.sendMessage(text("World List", GREEN));
         if (!list.build.isEmpty()) {
             listWorlds(player, list.build, "Worlds you can build in");
@@ -321,7 +321,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
         int suffix = 1;
         do {
             path = String.format("%s-%03d", base, suffix++);
-        } while (plugin.getBuildWorldByPath(path) != null);
+        } while (plugin.getBuildWorlds().getByPath(path) != null);
         plugin.getLogger().info("New world for " + base + ": " + path);
         if (!Money.get().take(player.getUniqueId(), price, plugin, "Buy creative world")) {
             player.sendMessage("You don't have enough money");
@@ -375,7 +375,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     private boolean worldTime(Player player, String[] args) {
         String arg = args.length >= 1 ? args[0] : null;
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         UUID uuid = player.getUniqueId();
         if (buildWorld == null || !buildWorld.getTrust(uuid).isOwner()) {
             throw new CommandWarn("You don't have permission");
@@ -477,7 +477,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private void teleportToSpawn(Player player) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         UUID uuid = player.getUniqueId();
         if (buildWorld == null) {
             throw new CommandWarn("You don't have permission");
@@ -490,7 +490,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private void setWorldSpawn(Player player) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         UUID uuid = player.getUniqueId();
         if (buildWorld == null || !buildWorld.getTrust(uuid).isOwner()) {
             throw new CommandWarn("You don't have permission");
@@ -527,7 +527,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private boolean trustCommand(Player player, String target, Trust trust) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).isOwner()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -559,7 +559,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     private void save(Player player) {
         World world = player.getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).isOwner()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -602,7 +602,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private void worldInfo(Player player) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         if (buildWorld == null) {
             throw new CommandWarn("You don't have permission");
         }
@@ -650,7 +650,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     private boolean difficultyCommand(Player player, String[] args) {
         World world = player.getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).isOwner()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -675,7 +675,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     private boolean renameCommand(Player player, String[] args) {
         if (args.length < 1) return false;
         World world = player.getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).isOwner()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -693,7 +693,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     private boolean gamemodeCommand(Player player, String[] args) {
         if (args.length != 1) return false;
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).canBuild()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -727,7 +727,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
         if (!player.hasPermission(BUY_PERMISSION)) {
             throw new CommandWarn("You don't have permission to buy a world!");
         }
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         UUID uuid = player.getUniqueId();
         if (buildWorld == null || !buildWorld.getTrust(uuid).isOwner()) {
             throw new CommandWarn("You cannot unlock features in this world.");
@@ -832,7 +832,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
         }
         final int growBy = 256;
         final double price = 10000;
-        final BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         final UUID uuid = player.getUniqueId();
         if (buildWorld == null || !buildWorld.getTrust(uuid).isOwner() || buildWorld.getRow().getBorderSize() < 0) {
             throw new CommandWarn("You cannot grow this world.");
@@ -883,7 +883,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
     private boolean set(Player player, String[] args) {
         if (args.length < 2) return false;
         World world = player.getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null || !buildWorld.getTrust(player.getUniqueId()).isOwner()) {
             throw new CommandWarn("You don't have permission");
         }
@@ -911,7 +911,7 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
 
     private void pvpCommand(Player player) {
         World world = player.getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         UUID uuid = player.getUniqueId();
         if (buildWorld == null || !buildWorld.getTrust(uuid).isOwner()) {
             throw new CommandWarn("You don't have permission");

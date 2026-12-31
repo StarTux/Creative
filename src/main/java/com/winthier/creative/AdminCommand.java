@@ -270,7 +270,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
 
     private static List<String> supplyWorldPaths() {
         List<String> result = new ArrayList<>();
-        for (BuildWorld buildWorld : plugin().getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin().getBuildWorlds().all()) {
             result.add(buildWorld.getPath());
         }
         return result;
@@ -285,7 +285,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             }
         }
         List<String> result = new ArrayList<>();
-        for (BuildWorld buildWorld : plugin().getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin().getBuildWorlds().all()) {
             if (!buildWorld.getPath().toLowerCase().contains(lower)) continue;
             result.add(buildWorld.getPath());
         }
@@ -316,7 +316,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             if (!prefix.endsWith(":")) return result;
             switch (prefix.charAt(0)) {
             case 'n': // name
-                for (BuildWorld buildWorld : plugin().getBuildWorlds()) {
+                for (BuildWorld buildWorld : plugin().getBuildWorlds().all()) {
                     String name = buildWorld.getName().replace(" ", "");
                     if (name.toLowerCase().contains(lower)) {
                         result.add(prefix + name);
@@ -372,7 +372,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
     }
 
     private BuildWorld requireBuildWorld(String arg) {
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(arg);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(arg);
         if (buildWorld == null) throw new CommandWarn("World path not found: " + arg);
         return buildWorld;
     }
@@ -397,13 +397,13 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
                 ? (Player) sender
                 : null;
             if (player == null) return false;
-            buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+            buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
             if (buildWorld == null) {
                 throw new CommandWarn("This is not a build world!");
             }
         } else {
             String name = args[0];
-            buildWorld = plugin.getBuildWorldByPath(name);
+            buildWorld = plugin.getBuildWorlds().getByPath(name);
             if (buildWorld == null) {
                 throw new CommandWarn("World not found: " + name);
             }
@@ -486,7 +486,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         String key;
         String value;
         if (args.length == 3) {
-            buildWorld = plugin.getBuildWorldByPath(args[0]);
+            buildWorld = plugin.getBuildWorlds().getByPath(args[0]);
             if (buildWorld == null) {
                 throw new CommandWarn("World not found: " + args[0]);
             }
@@ -494,7 +494,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             value = args[2];
         } else if (args.length == 2) {
             if (player == null) return false;
-            buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+            buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
             if (buildWorld == null) {
                 throw new CommandWarn("This is not a build world!");
             }
@@ -551,7 +551,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         sender.sendMessage(text("Unregistered worlds:", AQUA));
         int count = 0;
         for (String dir : BuildWorld.getWorldsFolder().list()) {
-            if (plugin.getBuildWorldByPath(dir) == null) {
+            if (plugin.getBuildWorlds().getByPath(dir) == null) {
                 sender.sendMessage(text(" " + dir, YELLOW));
                 count += 1;
             }
@@ -584,7 +584,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
 
     private Set<String> lowerCaseWorldPaths() {
         final Set<String> result = new HashSet<>();
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             result.add(buildWorld.getPath().toLowerCase());
         }
         return result;
@@ -613,7 +613,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (args.length > 1) return false;
         if (args.length == 0) {
             int count = 0;
-            for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+            for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
                 sender.sendMessage(text(buildWorld.getName() + " /"
                                         + buildWorld.getPath() + " " + buildWorld.getOwnerName(), AQUA));
                 count += 1;
@@ -623,7 +623,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         }
         final String name = args[0];
         final PlayerCache builder = PlayerCache.require(name);
-        PlayerWorldList list = plugin.getPlayerWorldList(builder.getUuid());
+        PlayerWorldList list = plugin.getBuildWorlds().getPlayerWorldList(builder.getUuid());
         List<Component> lines = new ArrayList<>();
         lines.add(text(builder.getName() + " World List", YELLOW));
         if (!list.owner.isEmpty()) {
@@ -676,7 +676,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         requireCreativeServer();
         int count = 0;
         for (World world: plugin.getServer().getWorlds()) {
-            if (plugin.getBuildWorldByWorld(world) == null) {
+            if (plugin.getBuildWorlds().getByWorld(world) == null) {
                 sender.sendMessage(textOfChildren(text(world.getName(), RED),
                                                   text(" (unregistered)", GRAY, ITALIC)));
             } else {
@@ -709,7 +709,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         } else {
             return false;
         }
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(worldName);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(worldName);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + worldName);
         }
@@ -725,7 +725,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         requireCreativeServer();
         if (args.length != 1) return false;
         String worldKey = args[0];
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(worldKey);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(worldKey);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + worldKey);
         }
@@ -747,14 +747,14 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         BuildWorld buildWorld;
         if (args.length >= 1) {
             String worldKey = args[0];
-            buildWorld = plugin.getBuildWorldByPath(worldKey);
+            buildWorld = plugin.getBuildWorlds().getByPath(worldKey);
             if (buildWorld == null) {
                 throw new CommandWarn("World not found: " + worldKey);
             }
         } else if (sender instanceof Player) {
             requireCreativeServer();
             Player player = (Player) sender;
-            buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+            buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
             if (buildWorld == null) {
                 throw new CommandWarn("This is not a build world!");
             }
@@ -772,7 +772,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (args.length != 2) return false;
         String worldKey = args[0];
         String ownerName = args[1];
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(worldKey);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(worldKey);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + worldKey);
         }
@@ -860,7 +860,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (!path.matches("[a-z0-9_-]+")) {
             throw new CommandWarn("Invalid path name (must be lowercase): " + path);
         }
-        if (plugin.getBuildWorldByPathIgnoreCase(path) != null) {
+        if (plugin.getBuildWorlds().getByPathIgnoreCase(path) != null) {
             throw new CommandWarn("World already exists: '" + path + "'");
         }
         final BuildWorld buildWorld = new BuildWorld(name, path, (owner != null ? owner.uuid : null));
@@ -906,7 +906,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             }
         }
         String path = name.toLowerCase();
-        if (plugin.getBuildWorldByPathIgnoreCase(path) != null) {
+        if (plugin.getBuildWorlds().getByPathIgnoreCase(path) != null) {
             throw new CommandWarn("World already exists: '" + path + "'");
         }
         BuildWorld buildWorld = new BuildWorld(name, path, player.getUniqueId());
@@ -938,7 +938,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             throw new CommandWarn("World not found: " + name);
         }
         name = world.getName();
-        if (plugin.getBuildWorldByPathIgnoreCase(name) != null) {
+        if (plugin.getBuildWorlds().getByPathIgnoreCase(name) != null) {
             throw new CommandWarn("Build world already exists: " + name);
         }
         final BuildWorld buildWorld = new BuildWorld(name, name, null);
@@ -955,7 +955,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         requireCreativeServer();
         if (args.length != 1) return false;
         String name = args[0];
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(name);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(name);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + name);
         }
@@ -971,7 +971,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         requireCreativeServer();
         if (args.length > 2) return false;
         String name = args[0];
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(name);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(name);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + name);
         }
@@ -1023,7 +1023,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         String worldName = args[0];
         String playerName = args[1];
         String trustName = args[2];
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(worldName);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(worldName);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + worldName);
         }
@@ -1043,7 +1043,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (args.length != 2) return false;
         final String worldName = args[0];
         final String trustName = args[1];
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(worldName);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(worldName);
         if (buildWorld == null) {
             throw new CommandWarn("World not found: " + worldName);
         }
@@ -1078,7 +1078,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
                 throw new CommandWarn("Invalid page: " + args[0]);
             }
         }
-        List<BuildWorld> worlds = new ArrayList<>(plugin.getBuildWorlds());
+        List<BuildWorld> worlds = new ArrayList<>(plugin.getBuildWorlds().all());
         final int pageSize = 20;
         final int maxPageIndex = worlds.size() / pageSize;
         if (page < 0 || page > maxPageIndex) {
@@ -1123,7 +1123,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         final String a = args[0];
         final String b = args[1];
         final BuildWorld oldWorld = requireBuildWorld(a);
-        final BuildWorld no = plugin.getBuildWorldByPathIgnoreCase(b);
+        final BuildWorld no = plugin.getBuildWorlds().getByPathIgnoreCase(b);
         if (no != null) throw new CommandWarn("World already exists: " + no.getPath());
         SQLWorld row = oldWorld.getRow().clone();
         row.setId(null);
@@ -1150,7 +1150,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             throw new CommandWarn("World still loaded: " + buildWorld.getPath());
         }
         if (!fromPath.equalsIgnoreCase(toPath)) {
-            final BuildWorld no = plugin.getBuildWorldByPathIgnoreCase(toPath);
+            final BuildWorld no = plugin.getBuildWorlds().getByPathIgnoreCase(toPath);
             if (no != null) {
                 throw new CommandWarn("World already exists: " + no.getPath());
             }
@@ -1173,7 +1173,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .where(c -> c.eq("world", fromPath))
             .async(num -> plugin.getLogger().info(moveId + ": " + num + " world trusts"));
         // Save the path last because other servers reload the world, including its trust, right after
-        buildWorld.getRow().setPath(toPath);
+        plugin.getBuildWorlds().move(buildWorld, toPath);
         buildWorld.saveAsync(Set.of("path"), () -> {
                 broadcastWorldUpdate(fromPath);
                 sender.sendMessage(text("World moved: " + moveId, YELLOW));
@@ -1204,7 +1204,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         int total = 0;
         int worldCount = 0;
         int trustCount = 0;
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             if (buildWorld.getOwner() != null && from.uuid.equals(buildWorld.getOwner())) {
                 buildWorld.getRow().setOwner(to.getUuid());
                 buildWorld.saveAsync("owner", () -> { });
@@ -1325,7 +1325,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
                 continue;
             }
             for (String line : lines) {
-                BuildWorld buildWorld = plugin.getBuildWorldByPath(line);
+                BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(line);
                 if (buildWorld == null) {
                     if (doImportWorldFolder) {
                         // Outsource this into its own command?
@@ -1366,7 +1366,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         final BuildWorldPurpose type = CommandArgCompleter.requireEnum(BuildWorldPurpose.class, args[0]);
         int total = 0;
         sender.sendMessage(text("Build worlds with purpose " + type.displayName, GOLD, BOLD));
-        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
             if (buildWorld.getRow().parsePurpose() != type) continue;
             List<Component> tooltip = new ArrayList<>();
             sender.sendMessage(textOfChildren(text("- ", GRAY),
@@ -1482,7 +1482,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
                 final String mapId = pathTokens[pathTokens.length - 1];
                 final String displayName = section.getString("DisplayName");
                 final String category = section.getString("Category");
-                BuildWorld buildWorld = plugin.getBuildWorldByPath(mapId);
+                BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(mapId);
                 if (buildWorld == null) {
                     sender.sendMessage(text(purpose.displayName + ": World not found: " + mapId, RED));
                     continue;

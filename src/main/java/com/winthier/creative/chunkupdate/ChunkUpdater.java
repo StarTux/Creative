@@ -241,7 +241,7 @@ public final class ChunkUpdater {
         }
         run.path = run.worlds.removeFirst();
         save();
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(run.path);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(run.path);
         if (buildWorld == null || !buildWorld.getWorldFolder().isDirectory()) {
             problem("World not found");
             closeWorld();
@@ -288,7 +288,7 @@ public final class ChunkUpdater {
             onFinalScan(scan);
             return;
         }
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(saveFile.run.path);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(saveFile.run.path);
         world = buildWorld != null ? buildWorld.getWorld() : null;
         loadedByUs = world == null;
         if (loadedByUs && buildWorld != null) {
@@ -329,7 +329,7 @@ public final class ChunkUpdater {
     private void finishWorld() {
         final File folder = world.getWorldFolder();
         world.save(true);
-        if (loadedByUs) plugin.unloadEmptyWorld(world);
+        if (loadedByUs) plugin.getBuildWorlds().unloadEmptyWorld(world);
         scan(folder, this::onFinalScan);
     }
 
@@ -366,7 +366,7 @@ public final class ChunkUpdater {
     }
 
     private void closeWorld() {
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(saveFile.run.path);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(saveFile.run.path);
         if (buildWorld != null) buildWorld.setKeepInMemory(false);
         saveFile.run.path = null;
         save();

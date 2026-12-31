@@ -17,7 +17,7 @@ final class Permission {
 
     public void updatePermissions(Player player) {
         resetPermissions(player);
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         if (buildWorld == null) return;
         Trust trust = buildWorld.getTrust(player.getUniqueId());
         if (trust.canBuild()) {

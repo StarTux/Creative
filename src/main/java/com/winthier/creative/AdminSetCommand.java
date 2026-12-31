@@ -201,7 +201,7 @@ public final class AdminSetCommand {
                 values.add(field.key);
             }
         } else if (args.length == 3) {
-            final BuildWorld buildWorld = plugin.getBuildWorldByPath(args[0]);
+            final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(args[0]);
             if (buildWorld == null) return List.of();
             final Field field;
             try {
@@ -226,7 +226,7 @@ public final class AdminSetCommand {
     private boolean set(final CommandSender sender, final String[] args) {
         if (args.length < 2) return false;
         if (!plugin.isCreativeServer()) throw new CommandWarn("Must be on creative");
-        final BuildWorld buildWorld = plugin.getBuildWorldByPath(args[0]);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(args[0]);
         if (buildWorld == null) throw new CommandWarn("World not found: " + args[0]);
         final Field field = Field.require(args[1]);
         final SQLWorld row = buildWorld.getRow();
@@ -292,7 +292,7 @@ public final class AdminSetCommand {
      */
     private static Set<String> usedValues(final Function<SQLWorld, String> getter) {
         final Set<String> result = new TreeSet<>();
-        for (BuildWorld buildWorld : plugin().getBuildWorlds()) {
+        for (BuildWorld buildWorld : plugin().getBuildWorlds().all()) {
             final String value = getter.apply(buildWorld.getRow());
             if (value != null && !value.isEmpty()) result.add(value);
         }

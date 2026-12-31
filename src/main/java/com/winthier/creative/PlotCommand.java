@@ -64,7 +64,7 @@ public final class PlotCommand {
             return true;
         }
         PlotWorld.Plot plot = list.get(index);
-        BuildWorld buildWorld = plugin().getBuildWorldByPath(plot.plotWorld.name);
+        BuildWorld buildWorld = plugin().getBuildWorlds().getByPath(plot.plotWorld.name);
         if (buildWorld == null) {
             player.sendMessage(Component.text("An error occured. Please contact an administrator",
                                               NamedTextColor.RED));

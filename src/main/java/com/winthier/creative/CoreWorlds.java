@@ -20,7 +20,7 @@ public final class CoreWorlds implements Worlds {
     }
 
     private World loadWorld(String name) {
-        BuildWorld buildWorld = plugin.getBuildWorldByPath(name);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(name);
         return buildWorld != null
             ? buildWorld.loadWorld()
             : null;

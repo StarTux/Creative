@@ -625,10 +625,7 @@ public final class BuildWorld {
     }
 
     public static BuildWorld findWithPath(final String name) {
-        for (BuildWorld it : plugin().getBuildWorlds()) {
-            if (it.getPath().equalsIgnoreCase(name)) return it;
-        }
-        return null;
+        return plugin().getBuildWorlds().getByPathIgnoreCase(name);
     }
 
     public static BuildWorld in(final World world) {
@@ -636,33 +633,15 @@ public final class BuildWorld {
     }
 
     public static List<BuildWorld> findOwnedWorlds(UUID owner) {
-        final List<BuildWorld> result = new ArrayList<>();
-        for (BuildWorld it : plugin().getBuildWorlds()) {
-            if (!owner.equals(it.getOwner())) continue;
-            result.add(it);
-        }
-        return result;
+        return plugin().getBuildWorlds().findOwnedWorlds(owner);
     }
 
     public static List<BuildWorld> findMinigameWorlds(MinigameMatchType type, boolean requireConfirmation) {
-        List<BuildWorld> result = new ArrayList<>();
-        for (BuildWorld it : plugin().getBuildWorlds()) {
-            if (it.getRow().parsePurpose() != BuildWorldPurpose.MINIGAME) continue;
-            if (it.getRow().parseMinigame() != type) continue;
-            if (requireConfirmation && !it.getRow().isPurposeConfirmed()) continue;
-            result.add(it);
-        }
-        return result;
+        return plugin().getBuildWorlds().findMinigameWorlds(type, requireConfirmation);
     }
 
     public static List<BuildWorld> findPurposeWorlds(BuildWorldPurpose purpose, boolean requireConfirmation) {
-        List<BuildWorld> result = new ArrayList<>();
-        for (BuildWorld it : plugin().getBuildWorlds()) {
-            if (it.getRow().parsePurpose() != purpose) continue;
-            if (requireConfirmation && !it.getRow().isPurposeConfirmed()) continue;
-            result.add(it);
-        }
-        return result;
+        return plugin().getBuildWorlds().findPurposeWorlds(purpose, requireConfirmation);
     }
 
     public void announceMap(World world) {

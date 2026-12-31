@@ -101,7 +101,7 @@ public final class CreativeListener implements Listener {
     private void unloadEmptyWorldLater(final World theWorld) {
         if (!plugin.isEnabled()) return;
         if (theWorld.getPlayers().size() > 1) return;
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(theWorld);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(theWorld);
         if (buildWorld == null) return;
         if (buildWorld.isSet(BuildWorld.Flag.KEEP_IN_MEMORY)) return;
         if (buildWorld.isKeepInMemory()) return;
@@ -109,7 +109,7 @@ public final class CreativeListener implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 World world = Bukkit.getWorld(name);
                 if (world != null) {
-                    plugin.unloadEmptyWorld(world);
+                    plugin.getBuildWorlds().unloadEmptyWorld(world);
                 }
             }, 600L);
     }
@@ -120,7 +120,7 @@ public final class CreativeListener implements Listener {
     private boolean checkBuildEvent(Player player, Block block, Cancellable event) {
         if (plugin.doesIgnore(player)) return true;
         if (BuildWorld.isLocalCopy(player.getWorld())) return true;
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(player.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(player.getWorld());
         if (buildWorld == null) {
             event.setCancelled(true);
             return false;
@@ -195,14 +195,14 @@ public final class CreativeListener implements Listener {
             checkBuildEvent((Player) event.getEntity(), event.getBlock(), event);
         } else if (event.getEntity() instanceof FallingBlock) {
             if (event.getTo().isAir()) {
-                BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+                BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
                 if (buildWorld == null) return;
                 if (!buildWorld.isSet(BuildWorld.Flag.FALLING_BLOCKS)) {
                     event.setCancelled(true);
                 }
             }
         } else {
-            BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+            BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
             if (buildWorld == null) return;
             event.setCancelled(true);
             return;
@@ -214,7 +214,7 @@ public final class CreativeListener implements Listener {
         if (event.getEntity() instanceof Player) {
             checkBuildEvent((Player) event.getEntity(), event.getBlock(), event);
         } else {
-            BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+            BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
             if (buildWorld == null) return;
             event.setCancelled(true);
             return;
@@ -236,7 +236,7 @@ public final class CreativeListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST)
     private void onBlockForm(BlockFormEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         event.setCancelled(true);
     }
@@ -256,7 +256,7 @@ public final class CreativeListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOW)
     private void onBlockFade(BlockFadeEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld != null) event.setCancelled(true);
     }
 
@@ -264,7 +264,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     private void onEntityExplode(EntityExplodeEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getEntity().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getEntity().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.EXPLOSION)) {
             event.setCancelled(true);
@@ -274,7 +274,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     private void onBlockExplode(BlockExplodeEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.EXPLOSION)) {
             event.setCancelled(true);
@@ -284,7 +284,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     private void onLeavesDecay(LeavesDecayEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.LEAF_DECAY)) {
             event.setCancelled(true);
@@ -309,7 +309,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onProjectileLaunch(ProjectileLaunchEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getEntity().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getEntity().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.PROJECTILES)) {
             event.setCancelled(true);
@@ -329,7 +329,7 @@ public final class CreativeListener implements Listener {
         } else {
             return;
         }
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(block.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(block.getWorld());
         if (buildWorld == null) return;
         String msg = "CommandBlock at " + block.getWorld().getName()
             + " " + block.getX()
@@ -362,7 +362,7 @@ public final class CreativeListener implements Listener {
     @EventHandler
     private void onBlockPistonExtend(BlockPistonExtendEvent event) {
         BuildWorld buildWorld = plugin
-            .getBuildWorldByWorld(event.getBlock().getWorld());
+            .getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.PISTON)) {
             event.setCancelled(true);
@@ -373,7 +373,7 @@ public final class CreativeListener implements Listener {
     @EventHandler
     private void onBlockPistonRetract(BlockPistonRetractEvent event) {
         BuildWorld buildWorld = plugin
-            .getBuildWorldByWorld(event.getBlock().getWorld());
+            .getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.PISTON)) {
             event.setCancelled(true);
@@ -383,7 +383,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onBlockRedstone(BlockRedstoneEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.REDSTONE)) {
             event.setNewCurrent(event.getOldCurrent());
@@ -394,7 +394,7 @@ public final class CreativeListener implements Listener {
     @EventHandler
     private void onEntitySpawn(EntitySpawnEvent event) {
         World world = event.getEntity().getWorld();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null) return;
         switch (event.getEntity().getType()) {
         case FIREWORK_ROCKET:
@@ -422,7 +422,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onFireworkExplode(FireworkExplodeEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getEntity().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getEntity().getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.isSet(BuildWorld.Flag.PROJECTILES)) {
             event.setCancelled(true);
@@ -449,7 +449,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onCreatureSpawn(CreatureSpawnEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getLocation().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getLocation().getWorld());
         if (buildWorld == null) return;
         switch (event.getSpawnReason()) {
         case COMMAND:
@@ -491,7 +491,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onBlockFromTo(BlockFromToEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         if (event.getBlock().isLiquid()) {
             if (!buildWorld.isSet(BuildWorld.Flag.LIQUIDS)) {
@@ -502,7 +502,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onHangingBreak(HangingBreakEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getEntity().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getEntity().getWorld());
         if (buildWorld == null) return;
         switch (event.getCause()) {
         case OBSTRUCTION:
@@ -529,7 +529,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     private void onTNTPrime(TNTPrimeEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getBlock().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getBlock().getWorld());
         if (buildWorld == null) return;
         event.setCancelled(true);
     }
@@ -540,7 +540,7 @@ public final class CreativeListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     private void onPlayerTeleportWorlds(PlayerTeleportEvent event) {
         if (Objects.equals(event.getFrom().getWorld(), event.getTo().getWorld())) return;
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getTo().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getTo().getWorld());
         if (buildWorld == null) return;
         Player player = event.getPlayer();
         if (event.getCause() == TeleportCause.SPECTATE) {
@@ -562,7 +562,7 @@ public final class CreativeListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     private void onPlayerTPA(PlayerTPAEvent event) {
         Player target = event.getTarget();
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(target.getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(target.getWorld());
         if (buildWorld == null) return;
         if (!buildWorld.getTrust(event.getRequester()).canVisit() && !buildWorld.getTrust(target.getUniqueId()).isOwner()) {
             event.setCancelled(true);
@@ -587,7 +587,7 @@ public final class CreativeListener implements Listener {
 
     @EventHandler
     private void onPlayerHud(PlayerHudEvent event) {
-        BuildWorld buildWorld = plugin.getBuildWorldByWorld(event.getPlayer().getWorld());
+        BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(event.getPlayer().getWorld());
         if (buildWorld == null) return;
         event.header(PlayerHudPriority.HIGH,
                      List.of(join(noSeparators(), text(tiny("build world "), GRAY), text(buildWorld.getName(), GREEN))));
@@ -603,7 +603,7 @@ public final class CreativeListener implements Listener {
         if (player.isOp()) return;
         final Location to = event.getTo();
         final World world = to.getWorld();
-        final BuildWorld buildWorld = plugin.getBuildWorldByWorld(world);
+        final BuildWorld buildWorld = plugin.getBuildWorlds().getByWorld(world);
         if (buildWorld == null) return;
         if (world.getWorldBorder().isInside(to)) return;
         event.setCancelled(true);
