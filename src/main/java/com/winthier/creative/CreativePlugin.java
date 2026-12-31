@@ -150,12 +150,17 @@ public final class CreativePlugin extends JavaPlugin {
     public void reloadBuildWorldAsync(final String path, Consumer<BuildWorld> callback) {
         sql().find(SQLWorld.class).eq("path", path).findUniqueAsync(worldRow -> {
                 if (worldRow == null) {
-                    getLogger().warning("reloadBuildWorldAsync: World not found: " + path);
+                    // The world was removed or moved
+                    if (buildWorlds.removeIf(it -> path.equals(it.getPath()))) {
+                        getLogger().info("World no longer exists: " + path);
+                    } else {
+                        getLogger().warning("reloadBuildWorldAsync: World not found: " + path);
+                    }
                     return;
                 }
                 sql().find(SQLWorldTrust.class).eq("world", path).findListAsync(trustedList -> {
-                        BuildWorld old = getBuildWorldByPath(path);
-                        if (old != null) buildWorlds.remove(old);
+                        // The database may ignore case, so the paths can differ
+                        buildWorlds.removeIf(it -> path.equals(it.getPath()) || worldRow.getPath().equals(it.getPath()));
                         final BuildWorld buildWorld = new BuildWorld(worldRow, trustedList);
                         buildWorlds.add(buildWorld);
                         callback.accept(buildWorld);

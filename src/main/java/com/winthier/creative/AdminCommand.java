@@ -37,6 +37,7 @@ import static com.cavetale.core.command.CommandArgCompleter.enumLowerList;
 import static com.cavetale.core.command.CommandArgCompleter.list;
 import static com.cavetale.core.command.CommandArgCompleter.requireEnum;
 import static com.cavetale.core.command.CommandArgCompleter.supplyList;
+import static com.winthier.creative.ConnectListener.broadcastWorldUpdate;
 import static com.winthier.creative.CreativePlugin.plugin;
 import static com.winthier.creative.sql.Database.sql;
 import static net.kyori.adventure.text.Component.empty;
@@ -1103,10 +1104,6 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (!buildWorld.getWorldFolder().renameTo(toFile)) {
             throw new CommandWarn("Renaming folder failed: " + toFile);
         }
-        buildWorld.getRow().setPath(toPath);
-        buildWorld.saveAsync(Set.of("path"), () -> {
-                sender.sendMessage(text("World moved: " + moveId, YELLOW));
-            });
         sql().update(SQLReview.class)
             .set("path", toPath)
             .where(c -> c.eq("path", fromPath))
@@ -1115,6 +1112,12 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .set("world", toPath)
             .where(c -> c.eq("world", fromPath))
             .async(num -> plugin.getLogger().info(moveId + ": " + num + " world trusts"));
+        // Save the path last because other servers reload the world, including its trust, right after
+        buildWorld.getRow().setPath(toPath);
+        buildWorld.saveAsync(Set.of("path"), () -> {
+                broadcastWorldUpdate(fromPath);
+                sender.sendMessage(text("World moved: " + moveId, YELLOW));
+            });
         return true;
     }
 

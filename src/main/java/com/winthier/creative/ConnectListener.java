@@ -24,6 +24,10 @@ public final class ConnectListener implements Listener {
     }
 
     public static void broadcastWorldUpdate(BuildWorld bw) {
-        Connect.get().broadcastMessage(CHANNEL_WORLD_UPDATE, bw.getPath());
+        broadcastWorldUpdate(bw.getPath());
+    }
+
+    public static void broadcastWorldUpdate(final String path) {
+        Connect.get().broadcastMessage(CHANNEL_WORLD_UPDATE, path);
     }
 }
