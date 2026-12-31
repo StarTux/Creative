@@ -14,14 +14,19 @@ import com.winthier.creative.file.Files;
 import com.winthier.creative.sql.SQLReview;
 import com.winthier.creative.sql.SQLWorld;
 import com.winthier.creative.sql.SQLWorldTrust;
+import com.winthier.sql.SQLRow;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -86,6 +91,11 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .remoteServer(NetworkServer.CREATIVE)
             .description("List unregistered worlds")
             .senderCaller(this::listUnregisteredCommand);
+        rootNode.addChild("orphans").arguments("[delete]")
+            .remoteServer(NetworkServer.CREATIVE)
+            .description("List or delete trust and reviews without world")
+            .completers(list(List.of("delete")))
+            .senderCaller(this::orphansCommand);
         rootNode.addChild("list").arguments("[player]")
             .description("List (player) worlds")
             .completers(CommandArgCompleter.PLAYER_CACHE)
@@ -547,6 +557,56 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             }
         }
         sender.sendMessage(text("" + count + " worlds listed", AQUA));
+    }
+
+    private boolean orphansCommand(final CommandSender sender, final String[] args) {
+        requireCreativeServer();
+        if (args.length > 1) return false;
+        if (args.length == 1 && !args[0].equals("delete")) return false;
+        final boolean doDelete = args.length == 1;
+        // A world could be moved while the rows are loading, so its old path must also count as known
+        final Set<String> oldPaths = lowerCaseWorldPaths();
+        if (oldPaths.isEmpty()) throw new CommandWarn("There are no worlds");
+        sql().find(SQLWorldTrust.class).findListAsync(rows -> {
+                final Set<String> paths = lowerCaseWorldPaths();
+                paths.addAll(oldPaths);
+                rows.removeIf(row -> paths.contains(row.getWorld().toLowerCase()));
+                handleOrphans(sender, "trust entries", rows, SQLWorldTrust::getWorld, doDelete);
+            });
+        sql().find(SQLReview.class).findListAsync(rows -> {
+                final Set<String> paths = lowerCaseWorldPaths();
+                paths.addAll(oldPaths);
+                rows.removeIf(row -> paths.contains(row.getPath().toLowerCase()));
+                handleOrphans(sender, "reviews", rows, SQLReview::getPath, doDelete);
+            });
+        return true;
+    }
+
+    private Set<String> lowerCaseWorldPaths() {
+        final Set<String> result = new HashSet<>();
+        for (BuildWorld buildWorld : plugin.getBuildWorlds()) {
+            result.add(buildWorld.getPath().toLowerCase());
+        }
+        return result;
+    }
+
+    private <T extends SQLRow> void handleOrphans(
+        final CommandSender sender,
+        final String name,
+        final List<T> rows,
+        final Function<T, String> pathGetter,
+        final boolean doDelete
+    ) {
+        final Map<String, Integer> counts = new TreeMap<>();
+        for (T row : rows) {
+            counts.merge(pathGetter.apply(row), 1, Integer::sum);
+        }
+        sender.sendMessage(text("Found " + rows.size() + " " + name + " without world: " + counts, YELLOW));
+        if (!doDelete || rows.isEmpty()) return;
+        for (T row : rows) {
+            plugin.getLogger().info("Deleting orphan: " + row);
+        }
+        sql().deleteAsync(rows, count -> sender.sendMessage(text("Deleted " + count + " " + name, YELLOW)));
     }
 
     private boolean listCommand(CommandSender sender, String[] args) {

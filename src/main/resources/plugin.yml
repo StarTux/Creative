@@ -54,6 +54,8 @@ commands:
       /cra setflag [world] <flag> <value> - World flags
       /cra list <player>
       /cra listloaded
+      /cra orphans - List trust and reviews without world
+      /cra orphans delete - Delete them
       /cra tp [player] <world>
       /cra debug
       /cra remove <world>
