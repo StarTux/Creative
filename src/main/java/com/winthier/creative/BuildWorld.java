@@ -625,11 +625,11 @@ public final class BuildWorld {
     }
 
     public static BuildWorld findWithPath(final String name) {
-        return plugin().getBuildWorlds().getByPathIgnoreCase(name);
+        return plugin().getBuildWorlds().getByPath(name);
     }
 
     public static BuildWorld in(final World world) {
-        return findWithPath(world.getName());
+        return plugin().getBuildWorlds().getByWorld(world);
     }
 
     public static List<BuildWorld> findOwnedWorlds(UUID owner) {

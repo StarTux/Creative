@@ -53,8 +53,9 @@ public final class ChunkUpdateCommand {
         final boolean oneWorld = args.length == 1 && !args[0].equals(ALL);
         final List<String> paths = new ArrayList<>();
         if (oneWorld) {
-            if (plugin.getBuildWorlds().getByPath(args[0]) == null) throw new CommandWarn("World not found: " + args[0]);
-            paths.add(args[0]);
+            final BuildWorld buildWorld = plugin.getBuildWorlds().getByPath(args[0]);
+            if (buildWorld == null) throw new CommandWarn("World not found: " + args[0]);
+            paths.add(buildWorld.getPath());
         } else {
             for (BuildWorld buildWorld : plugin.getBuildWorlds().all()) {
                 if (args.length == 0 && buildWorld.getRow().parsePurpose() != BuildWorldPurpose.MINIGAME) continue;
