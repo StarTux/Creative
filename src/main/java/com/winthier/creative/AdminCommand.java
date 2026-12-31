@@ -914,6 +914,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             }
         }
         String path = name.toLowerCase();
+        requireValidPath(path);
         if (plugin.getBuildWorlds().getByPath(path) != null) {
             throw new CommandWarn("World already exists: '" + path + "'");
         }
