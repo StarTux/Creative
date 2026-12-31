@@ -240,6 +240,9 @@ public final class BuildWorld {
 
     public File getWorldFolder() {
         if (!plugin().isCreativeServer()) return null;
+        // The folder of the main world is not named after its path
+        final World world = getWorld();
+        if (world != null) return world.getWorldFolder();
         return new File(getWorldsFolder(), getPath());
     }
 
