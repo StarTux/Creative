@@ -211,6 +211,10 @@ public final class MapVote {
 
     public void findAndLoadWinner(Collection<UUID> playerIds, Consumer<MapVoteResult> theCallback) {
         if (cancelled) return;
+        if (maps.isEmpty()) {
+            plugin().getLogger().warning("[MapVote] [" + minigame.displayName + "] There are no maps");
+            return;
+        }
         BuildWorld buildWorldWinner = switch (scheme) {
         case CHANCE -> findWinnerByChance(playerIds);
         case HIGHEST -> findHighestWinner(playerIds);
@@ -273,8 +277,12 @@ public final class MapVote {
     }
 
     public BuildWorld findWinnerAtRandom() {
-        final List<BuildWorld> all = List.copyOf(maps.values());
-        return all.get(random.nextInt(all.size()));
+        final List<BuildWorld> candidates = new ArrayList<>();
+        for (BuildWorld buildWorld : maps.values()) {
+            if (!blacklistedMaps.contains(buildWorld.getPath())) candidates.add(buildWorld);
+        }
+        if (candidates.isEmpty()) candidates.addAll(maps.values());
+        return candidates.get(random.nextInt(candidates.size()));
     }
 
     public BuildWorld findWinnerByChance(Collection<UUID> playerIds) {
