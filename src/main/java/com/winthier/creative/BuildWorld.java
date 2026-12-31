@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 import lombok.Getter;
 import lombok.Setter;
 import net.kyori.adventure.text.Component;
@@ -542,6 +543,16 @@ public final class BuildWorld {
     }
 
     public void makeLocalCopyAsync(Consumer<World> callback) {
+        makeLocalCopyAsync(callback, () -> { });
+    }
+
+    /**
+     * Copy this world and load the copy.
+     * @param callback called with the loaded copy
+     * @param failureCallback called in the main thread if the world
+     *   could not be copied or loaded
+     */
+    public void makeLocalCopyAsync(final Consumer<World> callback, final Runnable failureCallback) {
         final File src = getCreativeWorldFolder();
         if (!src.exists()) {
             throw new IllegalStateException("Source folder not found: " + src);
@@ -561,13 +572,37 @@ public final class BuildWorld {
         finalDest.mkdirs();
         final String finalPath = tmpPath;
         Bukkit.getScheduler().runTaskAsynchronously(plugin(), () -> {
-                Files.copyFileStructure(src, finalDest);
+                try {
+                    Files.copyFileStructure(src, finalDest);
+                } catch (RuntimeException re) {
+                    plugin().getLogger().log(Level.SEVERE, "[" + getPath() + "] Copying to " + finalDest, re);
+                    Files.deleteFileStructure(finalDest);
+                    Bukkit.getScheduler().runTask(plugin(), failureCallback);
+                    return;
+                }
                 Bukkit.getScheduler().runTask(plugin(), () -> {
-                        final World world = createWorld(finalPath);
+                        final World world;
+                        try {
+                            world = createWorld(finalPath);
+                        } catch (RuntimeException re) {
+                            plugin().getLogger().log(Level.SEVERE, "[" + getPath() + "] Loading copy " + finalPath, re);
+                            deleteFailedCopy(finalPath, finalDest);
+                            failureCallback.run();
+                            return;
+                        }
                         world.setAutoSave(false);
                         callback.accept(world);
                     });
             });
+    }
+
+    private static void deleteFailedCopy(final String path, final File folder) {
+        final World world = Bukkit.getWorld(path);
+        if (world != null) {
+            Files.deleteWorld(world);
+        } else {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin(), () -> Files.deleteFileStructure(folder));
+        }
     }
 
     public World makeLocalCopy(final String name) {

@@ -241,7 +241,7 @@ public final class MapVote {
                     } finally {
                         loadingWorlds -= 1;
                     }
-                });
+                }, () -> loadingWorlds -= 1);
         } catch (RuntimeException exception) {
             loadingWorlds -= 1;
             throw exception;
