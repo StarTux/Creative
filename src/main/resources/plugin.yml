@@ -49,7 +49,9 @@ commands:
     usage: |-
       /cra ignore - Toggle permission ignore
       /cra info [world] - World info
-      /cra set [world] <key> <value> - World settings
+      /cra set <world> <field> - Show a world field
+      /cra set <world> <field> <value|null> - Change a world field
+      /cra setflag [world] <flag> <value> - World flags
       /cra list <player>
       /cra listloaded
       /cra tp [player] <world>

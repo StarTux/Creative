@@ -68,12 +68,13 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
             .description("Get world info")
             .completers(AdminCommand::completeWorldPaths)
             .senderCaller(this::info);
-        rootNode.addChild("set").arguments("[world] <flag> <value>")
-            .description("Change world settings")
+        new AdminSetCommand(plugin, rootNode.addChild("set")).enable();
+        rootNode.addChild("setflag").arguments("[world] <flag> <value>")
+            .description("Change world flags")
             .completers(AdminCommand::completeWorldPaths,
                         enumLowerList(BuildWorld.Flag.class),
                         CommandArgCompleter.BOOLEAN)
-            .senderCaller(this::setCommand);
+            .senderCaller(this::setFlagCommand);
         rootNode.addChild("setborder").arguments("<world> <centerx> <centerz> <size>")
             .description("Change world border")
             .completers(AdminCommand::completeWorldPaths,
@@ -265,7 +266,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         return result;
     }
 
-    private static List<String> completeWorldPaths(CommandContext context, CommandNode node, String arg) {
+    static List<String> completeWorldPaths(CommandContext context, CommandNode node, String arg) {
         final String lower = arg.toLowerCase();
         if (context.isPlayer() && arg.isEmpty()) {
             final BuildWorld buildWorld = BuildWorld.in(context.player.getWorld());
@@ -431,7 +432,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         for (BuildWorld.Flag flag : BuildWorld.Flag.values()) {
             final boolean value = buildWorld.isSet(flag);
             flags.add(textOfChildren(text(flag.key + ":", GRAY), text(value, value ? GREEN : RED))
-                      .insertion("/cra set " + buildWorld.getPath() + " " + flag.key + " " + value));
+                      .insertion("/cra setflag " + buildWorld.getPath() + " " + flag.key + " " + value));
         }
         sender.sendMessage(textOfChildren(text("Flags ", GRAY), join(separator(space()), flags)));
         sender.sendMessage(textOfChildren(text("Border ", GRAY),
@@ -466,7 +467,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         return true;
     }
 
-    private boolean setCommand(CommandSender sender, String[] args) {
+    private boolean setFlagCommand(CommandSender sender, String[] args) {
         requireCreativeServer();
         Player player = sender instanceof Player
             ? (Player) sender
