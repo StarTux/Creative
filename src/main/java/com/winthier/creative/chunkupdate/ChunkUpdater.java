@@ -42,6 +42,7 @@ public final class ChunkUpdater {
     /** In milliseconds. A tick may take 50. Only matters while players are online. */
     private static final double MAX_TICK_TIME = 40.0;
     private static final int LOG_INTERVAL = 20 * 10;
+    private static final int MAX_LOGGED_CHUNKS = 100;
     private final CreativePlugin plugin;
     private final Deque<String> worlds = new ArrayDeque<>();
     private final Set<String> postponed = new HashSet<>();
@@ -281,7 +282,7 @@ public final class ChunkUpdater {
         if (!scan.errors().isEmpty()) {
             reportErrors(scan);
         } else if (remaining > 0) {
-            if (!stopping) problem(remaining + " chunks could not be updated");
+            if (!stopping) reportRemaining(scan);
         } else {
             finishedWorldCount += 1;
             saveFile.finished.add(path);
@@ -295,6 +296,17 @@ public final class ChunkUpdater {
             plugin.getLogger().warning("[ChunkUpdater] " + path + ": " + error);
         }
         problem(scan.errors().size() + " chunks or files could not be read. See console");
+    }
+
+    private void reportRemaining(final WorldScan scan) {
+        final List<Vec2i> remaining = scan.outdated();
+        final List<String> coordinates = new ArrayList<>();
+        for (Vec2i vec : remaining.subList(0, Math.min(remaining.size(), MAX_LOGGED_CHUNKS))) {
+            coordinates.add(vec.x + "," + vec.z);
+        }
+        if (remaining.size() > MAX_LOGGED_CHUNKS) coordinates.add("...");
+        plugin.getLogger().warning("[ChunkUpdater] " + path + ": Chunks not updated: " + String.join(" ", coordinates));
+        problem(remaining.size() + " chunks could not be updated. See console");
     }
 
     private void closeWorld() {
