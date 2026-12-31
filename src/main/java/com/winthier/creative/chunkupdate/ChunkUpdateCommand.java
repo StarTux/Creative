@@ -79,6 +79,7 @@ public final class ChunkUpdateCommand {
 
     private boolean speed(final CommandSender sender, final String[] args) {
         if (args.length != 1) return false;
+        if (!plugin.isCreativeServer()) throw new CommandWarn("Not the creative server");
         final int speed = CommandArgCompleter.requireInt(args[0], i -> i >= 1 && i <= ChunkUpdater.MAX_SPEED);
         plugin.getChunkUpdater().setSpeed(speed);
         sender.sendMessage(text("Loading up to " + speed + " chunks at the same time", YELLOW));

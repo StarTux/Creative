@@ -88,6 +88,7 @@ public final class CreativePlugin extends JavaPlugin {
                          ? "This is the Creative server"
                          : "This is NOT the Creative server");
         new ConnectListener().enable();
+        if (isCreativeServer) chunkUpdater.enable();
     }
 
     @Override
