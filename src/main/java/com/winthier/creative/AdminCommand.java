@@ -377,6 +377,15 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         return buildWorld;
     }
 
+    /**
+     * Minecraft only supports lower case world folders.
+     */
+    private static void requireValidPath(final String path) {
+        if (!path.matches("[a-z0-9_-]+")) {
+            throw new CommandWarn("Invalid path name (must be lowercase): " + path);
+        }
+    }
+
     private void requireCreativeServer() {
         if (!plugin.isCreativeServer()) {
             throw new CommandWarn("Must be on creative");
@@ -858,9 +867,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (path == null) {
             throw new CommandWarn("Path missing!");
         }
-        if (!path.matches("[a-z0-9_-]+")) {
-            throw new CommandWarn("Invalid path name (must be lowercase): " + path);
-        }
+        requireValidPath(path);
         if (plugin.getBuildWorlds().getByPath(path) != null) {
             throw new CommandWarn("World already exists: '" + path + "'");
         }
@@ -1124,6 +1131,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         final String a = args[0];
         final String b = args[1];
         final BuildWorld oldWorld = requireBuildWorld(a);
+        requireValidPath(b);
         final BuildWorld no = plugin.getBuildWorlds().getByPath(b);
         if (no != null) throw new CommandWarn("World already exists: " + no.getPath());
         SQLWorld row = oldWorld.getRow().clone();
@@ -1147,6 +1155,7 @@ public final class AdminCommand extends AbstractCommand<CreativePlugin> {
         if (fromPath.equals(toPath)) {
             throw new CommandWarn("Paths are identical: " + fromPath);
         }
+        requireValidPath(toPath);
         if (buildWorld.getWorld() != null) {
             throw new CommandWarn("World still loaded: " + buildWorld.getPath());
         }
