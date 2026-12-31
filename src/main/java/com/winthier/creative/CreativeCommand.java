@@ -755,6 +755,9 @@ final class CreativeCommand extends AbstractCommand<CreativePlugin> {
             String code = randomString();
             confirm(RemotePlayer.wrap(player), code, remote -> confirmUnlock(remote, buildWorld, flag));
         } else if (args.length == 2) {
+            if (flag.price > 0) {
+                throw new CommandWarn("Cannot toggle " + flag.key);
+            }
             final boolean newValue = args[1].equals("on");
             if (buildWorld.isSet(flag) == newValue) {
                 throw new CommandWarn("Already " + (newValue ? "enabled" : "disabled"));
