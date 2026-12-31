@@ -12,7 +12,7 @@ public final class ShutdownListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     private void onShutdownTrigger(ShutdownTriggerEvent event) {
         if (plugin.getChunkUpdater().isRunning()) {
-            event.setCancelled(true);
+            event.cancelBy(plugin);
         }
     }
 }
