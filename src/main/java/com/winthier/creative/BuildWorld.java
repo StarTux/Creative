@@ -504,8 +504,12 @@ public final class BuildWorld {
                 if (returnValue == 0) {
                     severe("Could not insert: " + returnValue + ", " + row);
                 } else {
-                    broadcastWorldUpdate(this);
-                    callback.run();
+                    // A deleted world with the same path may have left its trust behind
+                    sql().find(SQLWorldTrust.class).eq("world", getPath()).deleteAsync(count -> {
+                            if (count > 0) info("Deleted " + count + " old trust entries");
+                            broadcastWorldUpdate(this);
+                            callback.run();
+                        });
                 }
             });
     }
@@ -515,6 +519,8 @@ public final class BuildWorld {
                 if (returnValue == 0) {
                     severe("Could not delete: " + returnValue + ", " + row);
                 } else {
+                    sql().find(SQLWorldTrust.class).eq("world", getPath()).deleteAsync(null);
+                    sql().find(SQLReview.class).eq("path", getPath()).deleteAsync(null);
                     broadcastWorldUpdate(this);
                     callback.run();
                 }
