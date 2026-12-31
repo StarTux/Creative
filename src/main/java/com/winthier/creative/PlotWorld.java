@@ -35,7 +35,7 @@ public final class PlotWorld {
         void getCornerBlock(World world, Consumer<Block> callback) {
             int bx = (x - 1) * plotWorld.gridSize + plotWorld.roadSize / 2;
             int bz = (z - 1) * plotWorld.gridSize + plotWorld.roadSize / 2;
-            world.getChunkAtAsync(bx, bz, (Consumer<Chunk>) c -> {
+            world.getChunkAtAsync(bx >> 4, bz >> 4, (Consumer<Chunk>) c -> {
                     Block block = world.getHighestBlockAt(bx, bz);
                     callback.accept(block);
                 });
